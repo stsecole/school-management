@@ -614,8 +614,8 @@ export function StudentsSection({ isDirector = false }: { isDirector?: boolean }
               </Select>
             </div>
 
-            {/* خانات تأشير مستندات الملف - تظهر فقط للأقسام: اللغات، الدورات النسوية، الدورات التأهيلية */}
-            {requiresDocuments && (
+            {/* خانات تأشير مستندات الملف - تظهر فقط للأقسام: اللغات، الدورات النسوية، الدورات التأهيلية (مستثناة عند التقني سامي لوجود مستنداته الخاصة) */}
+            {requiresDocuments && !isTsDepartment && (
               <div className="md:col-span-2 p-3 bg-blue-50/50 border border-blue-200 rounded-lg">
                 <p className="text-xs font-medium text-blue-800 mb-2">مستندات الملف المطلوبة</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
