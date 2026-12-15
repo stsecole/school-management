@@ -1082,6 +1082,22 @@ function StudentFiltersTab() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
+  // كشف القسم المختار (بالرمز أو الاسم — احتياطاً إن أُنشئ القسم برمز مختلف)
+  // لعرض فلاتره الخاصة فقط + الفلاتر المشتركة
+  const selectedDept = departments.find(d => d.id === departmentId);
+  const isAll = departmentId === 'all';
+  const isTsDeptSel = (selectedDept?.code === 'TS') || (selectedDept?.name || '').includes('تقني سامي');
+  const isMedDeptSel = (selectedDept?.code === 'MED') || (selectedDept?.name || '').includes('الطبية');
+  const isSupportDeptSel = (selectedDept?.code === 'SUPPORT') || (selectedDept?.name || '').includes('الدعم المدرسي');
+  // أقسام المستندات العامة (اللغات، النسوية، التأهيلية) — أي قسم آخر غير مدرج أعلاه
+  const isDocsDeptSel = !isAll && !isTsDeptSel && !isMedDeptSel && !isSupportDeptSel;
+
+  // إعادة تعيين الفلاتر الخاصة عند تغيير القسم حتى لا تؤثر قيم مخفية على النتائج
+  useEffect(() => {
+    setDocFilter('all'); setPracticalFilter('all');
+    setEducationLevel('all'); setSchoolStream('all'); setSchoolYear('all'); setSchoolName('');
+  }, [departmentId]);
+
   const load = async () => {
     setLoading(true);
     const params = new URLSearchParams();
@@ -1267,31 +1283,48 @@ function StudentFiltersTab() {
                 </SelectContent>
               </Select>
             </div>
+            {(isAll || isDocsDeptSel || isTsDeptSel) && (
             <div className="space-y-1">
-              <Label className="text-xs">المستندات</Label>
+              <Label className="text-xs">{isTsDeptSel ? 'مستندات التقني سامي' : isDocsDeptSel ? 'مستندات الملف' : 'المستندات'}</Label>
               <Select value={docFilter} onValueChange={setDocFilter}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">كل المستندات</SelectItem>
-                  <SelectItem value="photos_missing">صور ناقصة</SelectItem>
-                  <SelectItem value="photos_done">صور مكتملة</SelectItem>
-                  <SelectItem value="birth_missing">شهادة ميلاد ناقصة</SelectItem>
-                  <SelectItem value="birth_done">شهادة ميلاد مكتملة</SelectItem>
-                  <SelectItem value="idcard_missing">بطاقة تعريف ناقصة</SelectItem>
-                  <SelectItem value="idcard_done">بطاقة تعريف مكتملة</SelectItem>
-                  <SelectItem value="school_missing">شهادة مدرسية ناقصة</SelectItem>
-                  <SelectItem value="school_done">شهادة مدرسية مكتملة</SelectItem>
-                  <SelectItem value="medical_missing">شهادة طبية ناقصة</SelectItem>
-                  <SelectItem value="medical_done">شهادة طبية مكتملة</SelectItem>
-                  <SelectItem value="ts_file_complete">ملف التقني سامي مكتمل</SelectItem>
-                  <SelectItem value="ts_file_incomplete">ملف التقني سامي ناقص</SelectItem>
+                  {/* المستندات العامة — لأقسام الملفات (اللغات/النسوية/التأهيلية) وعند «كل الأقسام» */}
+                  {(isAll || isDocsDeptSel) && (
+                    <>
+                      <SelectItem value="photos_missing">صور ناقصة</SelectItem>
+                      <SelectItem value="photos_done">صور مكتملة</SelectItem>
+                      <SelectItem value="birth_missing">شهادة ميلاد ناقصة</SelectItem>
+                      <SelectItem value="birth_done">شهادة ميلاد مكتملة</SelectItem>
+                      <SelectItem value="idcard_missing">بطاقة تعريف ناقصة</SelectItem>
+                      <SelectItem value="idcard_done">بطاقة تعريف مكتملة</SelectItem>
+                    </>
+                  )}
+                  {/* مستندات التقني سامي — لقسم التقني سامي وعند «كل الأقسام» */}
+                  {(isAll || isTsDeptSel) && (
+                    <>
+                      <SelectItem value="school_missing">شهادة مدرسية ناقصة</SelectItem>
+                      <SelectItem value="school_done">شهادة مدرسية مكتملة</SelectItem>
+                      <SelectItem value="medical_missing">شهادة طبية ناقصة</SelectItem>
+                      <SelectItem value="medical_done">شهادة طبية مكتملة</SelectItem>
+                      <SelectItem value="ts_photos_missing">صور التقني سامي ناقصة</SelectItem>
+                      <SelectItem value="ts_birth_missing">شهادات ميلاد التقني سامي ناقصة</SelectItem>
+                      <SelectItem value="ts_idcard_missing">بطاقة تعريف التقني سامي ناقصة</SelectItem>
+                      <SelectItem value="ts_file_complete">ملف التقني سامي مكتمل</SelectItem>
+                      <SelectItem value="ts_file_incomplete">ملف التقني سامي ناقص</SelectItem>
+                    </>
+                  )}
                 </SelectContent>
               </Select>
             </div>
+            )}
           </div>
 
-          {/* Medical + Support Filters */}
+          {/* فلاتر خاصة بالأقسام — تظهر حسب القسم المختار (أو كلها عند «كل الأقسام») */}
+          {(isAll || isMedDeptSel || isSupportDeptSel) && (
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-3 pt-2 border-t">
+            {(isAll || isMedDeptSel) && (
             <div className="space-y-1">
               <Label className="text-xs text-red-700">الدورات الطبية</Label>
               <Select value={practicalFilter} onValueChange={setPracticalFilter}>
@@ -1305,6 +1338,8 @@ function StudentFiltersTab() {
                 </SelectContent>
               </Select>
             </div>
+            )}
+            {(isAll || isSupportDeptSel) && (
             <div className="space-y-1">
               <Label className="text-xs text-purple-700">الطور (الدعم المدرسي)</Label>
               <Select value={educationLevel} onValueChange={setEducationLevel}>
@@ -1317,6 +1352,8 @@ function StudentFiltersTab() {
                 </SelectContent>
               </Select>
             </div>
+            )}
+            {(isAll || isSupportDeptSel) && (
             <div className="space-y-1">
               <Label className="text-xs text-purple-700">الشعبة</Label>
               <Select value={schoolStream} onValueChange={setSchoolStream}>
@@ -1333,26 +1370,30 @@ function StudentFiltersTab() {
                 </SelectContent>
               </Select>
             </div>
+            )}
+            {(isAll || isSupportDeptSel) && (
             <div className="space-y-1">
               <Label className="text-xs text-purple-700">السنة</Label>
               <Select value={schoolYear} onValueChange={setSchoolYear}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">الكل</SelectItem>
-                  <SelectItem value="الأولى">الأولى</SelectItem>
-                  <SelectItem value="الثانية">الثانية</SelectItem>
-                  <SelectItem value="الثالثة">الثالثة</SelectItem>
-                  <SelectItem value="الرابعة">الرابعة</SelectItem>
-                  <SelectItem value="الخامسة">الخامسة</SelectItem>
-                  <SelectItem value="السادسة">السادسة</SelectItem>
+                  {/* الأرقام الحالية (كما في نموذج الطالب) */}
+                  {['1', '2', '3', '4', '5'].map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
+                  {/* القيم القديمة النصية — للسجلات المسجلة قبل التحديث */}
+                  {['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة'].map(y => <SelectItem key={'old-' + y} value={y}>{y}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
+            )}
           </div>
+          )}
+          {(isAll || isSupportDeptSel) && (
           <div className="space-y-1">
             <Label className="text-xs text-purple-700">اسم المؤسسة</Label>
             <Input placeholder="ابحث باسم المؤسسة..." value={schoolName} onChange={(e) => setSchoolName(e.target.value)} />
           </div>
+          )}
         </CardContent>
       </Card>
 
