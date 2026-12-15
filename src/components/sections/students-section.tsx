@@ -177,7 +177,9 @@ export function StudentsSection({ isDirector = false }: { isDirector?: boolean }
   // التحقق هل القسم المختار هو الدورات الطبية (له حقول خاصة)
   const isMedDepartment = selectedDept?.code === MED_DEPT_CODE;
   // التحقق هل القسم المختار هو الدعم المدرسي (له حقول: المؤسسة، الطور، الشعبة، السنة)
-  const isSupportDepartment = selectedDept?.code === SUPPORT_DEPT_CODE;
+  // الكشف بالرمز أو بالاسم (احتياطاً إن أُنشئ القسم برمز مختلف)
+  const isSupportDepartment = selectedDept?.code === SUPPORT_DEPT_CODE ||
+    (selectedDept?.name || '').includes('الدعم المدرسي');
   // التحقق هل ملف التقني سامي مكتمل (كل المستندات الخمسة مؤشّرة)
   const tsFileComplete = !!(
     formData.docTsPhotos && formData.docTsBirthCerts && formData.docTsIdCards &&
