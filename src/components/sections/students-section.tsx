@@ -80,7 +80,7 @@ const SUPPORT_DEPT_CODE = 'SUPPORT';
 
 const EDUCATION_LEVELS = ['ابتدائي', 'متوسط', 'ثانوي'];
 const SCHOOL_STREAMS = ['علوم تجريبية', 'رياضيات', 'تقني رياضي', 'تسيير واقتصاد', 'لغات', 'آداب وفلسفة', 'طرائق'];
-const SCHOOL_YEARS = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة'];
+const SCHOOL_YEARS = ['1', '2', '3', '4', '5'];
 
 const STUDENT_STATUSES = [
   { value: 'registered', label: 'مسجل' },
@@ -845,6 +845,10 @@ export function StudentsSection({ isDirector = false }: { isDirector?: boolean }
                       <SelectContent>
                         <SelectItem value="none">—</SelectItem>
                         {SCHOOL_YEARS.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
+                        {/* احتفاظ بالقيم القديمة النصية (الأولى..السادسة) لسجلات سابقة حتى لا تفقد عند التعديل */}
+                        {formData.schoolYear && !SCHOOL_YEARS.includes(formData.schoolYear) && (
+                          <SelectItem value={formData.schoolYear}>{formData.schoolYear}</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
