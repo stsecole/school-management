@@ -73,6 +73,9 @@ interface Specialization { id: string; name: string; departmentId: string; }
 const DEPTS_WITH_DOCUMENTS = ['LANG', 'WOM', 'QUAL'];
 // رمز قسم التقني سامي (له مستندات أكثر تفصيلاً)
 const TS_DEPT_CODE = 'TS';
+// كشف مرن لقسم التقني سامي: بالرمز أو بالاسم (احتياطاً إن أُنشئ القسم برمز مختلف)
+const isTsDept = (dept?: { code: string | null; name?: string } | null) =>
+  dept?.code === TS_DEPT_CODE || (dept?.name || '').includes('تقني سامي');
 // رمز قسم الدورات الطبية (له حقول خاصة: التربص التطبيقي + استلام الشهادة)
 const MED_DEPT_CODE = 'MED';
 // رمز قسم الدعم المدرسي (له حقول: المؤسسة، الطور، الشعبة، السنة)
@@ -173,7 +176,7 @@ export function StudentsSection({ isDirector = false }: { isDirector?: boolean }
   // مستندات الملف تظهر لكل الأقسام (بما فيها الأقسام الجديدة)
   const requiresDocuments = !!selectedDept;
   // التحقق هل القسم المختار هو التقني سامي (له مستندات خاصة)
-  const isTsDepartment = selectedDept?.code === TS_DEPT_CODE;
+  const isTsDepartment = isTsDept(selectedDept);
   // التحقق هل القسم المختار هو الدورات الطبية (له حقول خاصة)
   const isMedDepartment = selectedDept?.code === MED_DEPT_CODE;
   // التحقق هل القسم المختار هو الدعم المدرسي (له حقول: المؤسسة، الطور، الشعبة، السنة)
@@ -437,7 +440,7 @@ export function StudentsSection({ isDirector = false }: { isDirector?: boolean }
                         </div>
                       )}
                       {/* مؤشّر حالة ملف التقني سامي (مكتمل/ناقص) */}
-                      {s.department?.code === TS_DEPT_CODE && (
+                      {isTsDept(s.department) && (
                         (() => {
                           const tsComplete = !!(s.docTsPhotos && s.docTsBirthCerts && s.docTsIdCards && s.docSchoolCert && s.docMedicalCert);
                           return (
