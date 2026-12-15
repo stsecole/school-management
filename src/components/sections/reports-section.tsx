@@ -1066,11 +1066,13 @@ function StudentFiltersTab() {
   const [students, setStudents] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [departments, setDepartments] = useState<any[]>([]);
+  const [specializations, setSpecializations] = useState<any[]>([]);
 
   // Filter states
   const [departmentId, setDepartmentId] = useState('all');
   const [status, setStatus] = useState('all');
   const [gender, setGender] = useState('all');
+  const [specializationId, setSpecializationId] = useState('all');
   const [docFilter, setDocFilter] = useState('all');
   const [practicalFilter, setPracticalFilter] = useState('all');
   const [educationLevel, setEducationLevel] = useState('all');
@@ -1092,11 +1094,25 @@ function StudentFiltersTab() {
   // أقسام المستندات العامة (اللغات، النسوية، التأهيلية) — أي قسم آخر غير مدرج أعلاه
   const isDocsDeptSel = !isAll && !isTsDeptSel && !isMedDeptSel && !isSupportDeptSel;
 
+  // التخصصات الخاصة بالقسم المختار (أو كل التخصصات عند «كل الأقسام»)
+  const deptSpecializations = selectedDept
+    ? specializations.filter(s => s.departmentId === selectedDept.id)
+    : specializations;
+
   // إعادة تعيين الفلاتر الخاصة عند تغيير القسم حتى لا تؤثر قيم مخفية على النتائج
   useEffect(() => {
     setDocFilter('all'); setPracticalFilter('all');
     setEducationLevel('all'); setSchoolStream('all'); setSchoolYear('all'); setSchoolName('');
+    setSpecializationId('all');
   }, [departmentId]);
+
+  // تحميل قائمة التخصصات مرة واحدة (تُفلتر حسب القسم المختار أعلاه)
+  useEffect(() => {
+    fetch('/api/specializations')
+      .then(r => r.json())
+      .then(d => setSpecializations(d.specializations || []))
+      .catch(() => {});
+  }, []);
 
   const load = async () => {
     setLoading(true);
@@ -1104,6 +1120,7 @@ function StudentFiltersTab() {
     if (departmentId !== 'all') params.set('departmentId', departmentId);
     if (status !== 'all') params.set('status', status);
     if (gender !== 'all') params.set('gender', gender);
+    if (specializationId !== 'all') params.set('specializationId', specializationId);
     if (docFilter !== 'all') params.set('docFilter', docFilter);
     if (practicalFilter !== 'all') params.set('practicalFilter', practicalFilter);
     if (educationLevel !== 'all') params.set('educationLevel', educationLevel);
@@ -1128,7 +1145,7 @@ function StudentFiltersTab() {
     }
   };
 
-  useEffect(() => { load(); }, [departmentId, status, gender, docFilter, practicalFilter, educationLevel, schoolStream, schoolYear, schoolName, absenceFilter, absenceDays, startDate, endDate]);
+  useEffect(() => { load(); }, [departmentId, status, gender, specializationId, docFilter, practicalFilter, educationLevel, schoolStream, schoolYear, schoolName, absenceFilter, absenceDays, startDate, endDate]);
 
   // ===== طباعة النتائج المُفلترة =====
   const handlePrintFiltered = () => {
@@ -1283,6 +1300,19 @@ function StudentFiltersTab() {
                 </SelectContent>
               </Select>
             </div>
+            {/* التخصص — تخصصات القسم المختار فقط (أو كل التخصصات عند «كل الأقسام») */}
+            {deptSpecializations.length > 0 && (
+              <div className="space-y-1">
+                <Label className="text-xs">التخصص</Label>
+                <Select value={specializationId} onValueChange={setSpecializationId}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">كل التخصصات</SelectItem>
+                    {deptSpecializations.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             {(isAll || isDocsDeptSel || isTsDeptSel) && (
             <div className="space-y-1">
               <Label className="text-xs">{isTsDeptSel ? 'مستندات التقني سامي' : isDocsDeptSel ? 'مستندات الملف' : 'المستندات'}</Label>

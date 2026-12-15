@@ -28,6 +28,10 @@ export async function GET(request: NextRequest) {
     const gender = searchParams.get('gender');
     if (gender && gender !== 'all') where.gender = gender;
 
+    // فلتر التخصص
+    const specializationId = searchParams.get('specializationId');
+    if (specializationId && specializationId !== 'all') where.specializationId = specializationId;
+
     // ===== فلتر المستندات =====
     const docFilter = searchParams.get('docFilter');
     if (docFilter && docFilter !== 'all') {
@@ -81,10 +85,6 @@ export async function GET(request: NextRequest) {
 
     const schoolName = searchParams.get('schoolName');
     if (schoolName) where.schoolName = { contains: schoolName };
-
-    // ===== فلتر الدفعة (التقني سامي) =====
-    const batchMonth = searchParams.get('batchMonth');
-    if (batchMonth && batchMonth !== 'all') where.batchMonth = batchMonth;
 
     // ===== فلتر الغيابات =====
     const absenceFilter = searchParams.get('absenceFilter');
