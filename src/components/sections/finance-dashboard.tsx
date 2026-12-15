@@ -444,9 +444,12 @@ function StudentPaymentsTab({ isDirector = false }: { isDirector?: boolean }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted-foreground">إجمالي: <span className="num font-bold text-emerald-700">{currency(total)}</span></p>
-        </div>
+        {/* المبلغ الإجمالي — المدير فقط */}
+        {isDirector && (
+          <div>
+            <p className="text-sm text-muted-foreground">إجمالي: <span className="num font-bold text-emerald-700">{currency(total)}</span></p>
+          </div>
+        )}
         <div className="flex gap-2">
           {isDirector && (
             <Button variant="outline" size="sm" onClick={() => window.open('/api/export/student-payments', '_blank')}>
@@ -1301,7 +1304,7 @@ function ReceiptsTab({ isDirector = false }: { isDirector?: boolean }) {
               <div>
                 <p className="text-sm font-medium">{selectedStudent.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {selectedStudentPayments.length} وصل | إجمالي: {currency(selectedStudentPayments.reduce((s, p) => s + p.amount, 0))}
+                  {selectedStudentPayments.length} وصل{isDirector && ` | إجمالي: ${currency(selectedStudentPayments.reduce((s, p) => s + p.amount, 0))}`}
                 </p>
               </div>
               <Button
@@ -1357,7 +1360,7 @@ function ReceiptsTab({ isDirector = false }: { isDirector?: boolean }) {
                 </div>
               ))}
               {/* Footer totals */}
-              {filteredPayments.length > 0 && (
+              {filteredPayments.length > 0 && isDirector && (
                 <div
                   className="grid items-center gap-2 px-3 py-3 border-t-2 bg-muted/30 font-medium text-sm"
                   style={isDirector ? { gridTemplateColumns: '130px 110px 150px 1fr 110px 130px 100px 100px' } : { gridTemplateColumns: '130px 110px 150px 1fr 110px 120px 100px' }}
