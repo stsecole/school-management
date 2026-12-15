@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 
     const payments = await db.studentPayment.findMany({
       where,
-      include: { student: { include: { department: true } } },
+      include: { student: { include: { department: true, specialization: true } } },
       orderBy: { paymentDate: 'desc' },
     });
 

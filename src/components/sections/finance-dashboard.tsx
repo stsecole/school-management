@@ -491,19 +491,21 @@ function StudentPaymentsTab({ isDirector = false }: { isDirector?: boolean }) {
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <div style={{ minWidth: '880px' }}>
+            <div style={{ minWidth: '1080px' }}>
               {/* Header */}
               <div
                 className="grid items-center gap-2 px-3 py-2 border-b bg-muted/50 font-medium text-sm"
-                style={{ gridTemplateColumns: '40px 130px 110px 1fr 130px 110px 120px 110px' }}
+                style={{ gridTemplateColumns: '40px 120px 95px 1fr 110px 110px 100px 110px 150px 110px' }}
               >
                 <div className="text-center">#</div>
                 <div className="text-right">رقم الوصل</div>
                 <div className="text-right">التاريخ</div>
                 <div className="text-right">الطالب</div>
+                <div className="text-right">التخصص</div>
                 <div className="text-right">القسم</div>
                 <div className="text-center">النوع</div>
                 <div className="text-center">المبلغ</div>
+                <div className="text-right">الملاحظة</div>
                 <div className="text-center">إجراءات</div>
               </div>
 
@@ -516,15 +518,17 @@ function StudentPaymentsTab({ isDirector = false }: { isDirector?: boolean }) {
                 <div
                   key={p.id}
                   className={`grid items-center gap-2 px-3 py-2 border-b hover:bg-muted/50 text-sm ${p.isCancelled ? 'opacity-50 line-through' : ''}`}
-                  style={{ gridTemplateColumns: '40px 130px 110px 1fr 130px 110px 120px 110px' }}
+                  style={{ gridTemplateColumns: '40px 120px 95px 1fr 110px 110px 100px 110px 150px 110px' }}
                 >
                   <div className="text-center num text-muted-foreground">{i + 1}</div>
                   <div className="text-right font-mono text-xs num">{p.receiptNumber}{p.isCancelled && <span className="text-red-600 text-[10px] block">مشطوب</span>}</div>
                   <div className="text-right num text-sm">{formatDate(p.paymentDate)}</div>
                   <div className="text-right font-medium">{p.student.name}</div>
+                  <div className="text-right text-xs text-muted-foreground truncate" title={p.student.specialization?.name || ''}>{p.student.specialization?.name || '-'}</div>
                   <div className="text-right text-sm">{p.student.department?.name || '-'}</div>
                   <div className="text-center"><Badge variant="outline">{p.paymentLabel}</Badge></div>
                   <div className="text-center num font-bold text-emerald-700">{currency(p.amount)}</div>
+                  <div className="text-right text-xs text-muted-foreground truncate max-w-[150px]" title={p.notes || ''}>{p.notes || '-'}</div>
                   <div className="text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Button size="sm" variant="ghost" onClick={() => handlePrint(p.id)} title="طباعة الوصل">
