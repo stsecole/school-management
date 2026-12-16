@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { encodeSession } from '@/lib/auth';
+import { signSession } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
@@ -77,8 +77,8 @@ export async function POST(request: NextRequest) {
       message: 'تم تسجيل الدخول بنجاح',
     });
 
-    response.cookies.set('session', encodeSession(session), {
-      httpOnly: false,
+    response.cookies.set('session', await signSession(session), {
+      httpOnly: true,
       secure: false,
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 7,
