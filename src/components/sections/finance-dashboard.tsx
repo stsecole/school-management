@@ -413,21 +413,32 @@ function StudentPaymentsTab({ isDirector = false }: { isDirector?: boolean }) {
   }, []);
   useEffect(() => { load(); }, [search, filterStudent, filterStartDate, filterEndDate]);
 
+  const [saving, setSaving] = useState(false);
+
   const handleSave = async () => {
+    if (saving) return; // منع التسجيل المزدوج عند النقر السريع
     if (!formData.studentId || !formData.amount) {
       toast({ title: 'تنبيه', description: 'يرجى اختيار الطالب وإدخال المبلغ', variant: 'destructive' });
       return;
     }
-    const res = await fetch('/api/finance/student-payments', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(formData),
-    });
-    if (res.ok) {
-      toast({ title: 'تم', description: 'تم تسجيل الدفعة' });
-      setDialogOpen(false);
-      setFormData({ ...formData, studentId: '', amount: '', notes: '' });
-      load();
-    } else {
-      toast({ title: 'خطأ', description: 'فشل الحفظ', variant: 'destructive' });
+    setSaving(true);
+    try {
+      const res = await fetch('/api/finance/student-payments', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(formData),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast({ title: 'تم', description: 'تم تسجيل الدفعة' });
+        setDialogOpen(false);
+        setFormData({ ...formData, studentId: '', amount: '', notes: '' });
+        load();
+      } else {
+        toast({ title: 'خطأ', description: data.error || 'فشل الحفظ', variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'خطأ', description: 'تعذر الاتصال بالخادم', variant: 'destructive' });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -649,7 +660,7 @@ function StudentPaymentsTab({ isDirector = false }: { isDirector?: boolean }) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>إلغاء</Button>
-            <Button onClick={handleSave}>تسجيل الدفعة</Button>
+            <Button onClick={handleSave} disabled={saving}>{saving ? 'جاري التسجيل...' : 'تسجيل الدفعة'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

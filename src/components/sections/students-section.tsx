@@ -267,7 +267,10 @@ export function StudentsSection({ isDirector = false }: { isDirector?: boolean }
     setDialogOpen(true);
   };
 
+  const [saving, setSaving] = useState(false);
+
   const handleSave = async () => {
+    if (saving) return; // منع التسجيل المزدوج عند النقر السريع
     if (!formData.name.trim()) {
       toast({ title: 'تنبيه', description: 'اسم الطالب مطلوب', variant: 'destructive' });
       return;
@@ -285,6 +288,7 @@ export function StudentsSection({ isDirector = false }: { isDirector?: boolean }
       );
       if (!confirmSave) return;
     }
+    setSaving(true);
     try {
       const url = editing ? `/api/students/${editing.id}` : '/api/students';
       const method = editing ? 'PUT' : 'POST';
@@ -303,6 +307,8 @@ export function StudentsSection({ isDirector = false }: { isDirector?: boolean }
       load();
     } catch (e) {
       toast({ title: 'خطأ', description: 'تعذر الاتصال بالخادم', variant: 'destructive' });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -937,7 +943,7 @@ export function StudentsSection({ isDirector = false }: { isDirector?: boolean }
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>إلغاء</Button>
-            <Button onClick={handleSave}>{editing ? 'حفظ التعديلات' : 'إضافة'}</Button>
+            <Button onClick={handleSave} disabled={saving}>{saving ? 'جاري الحفظ...' : (editing ? 'حفظ التعديلات' : 'إضافة')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

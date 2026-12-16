@@ -80,6 +80,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'المبلغ غير صالح' }, { status: 400 });
     }
 
+    // كشف التكرار: نفس الطالب + المبلغ + نوع الدفع خلال آخر 60 ثانية
+    const recentDup = await db.studentPayment.findFirst({
+      where: {
+        studentId: body.studentId,
+        amount,
+        paymentType: body.paymentType || 'installment',
+        createdAt: { gte: new Date(Date.now() - 60_000) },
+      },
+    });
+    if (recentDup) {
+      return NextResponse.json(
+        { error: 'تم تسجيل دفعة بنفس البيانات لهذا الطالب للتو — تفادياً للتكرار' },
+        { status: 409 }
+      );
+    }
+
     // Use transaction for payment + installment update
     const payment = await db.$transaction(async (tx) => {
       const newPayment = await tx.studentPayment.create({

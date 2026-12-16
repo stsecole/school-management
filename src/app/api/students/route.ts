@@ -81,6 +81,18 @@ export async function POST(request: NextRequest) {
     const totalAmount = body.totalAmount ? parseFloat(body.totalAmount) : null;
     const initialPayment = body.initialPayment ? parseFloat(body.initialPayment) : 0;
 
+    // كشف التكرار: نفس الاسم (+ تاريخ الميلاد أو الهاتف إن وُجد) خلال آخر 60 ثانية
+    const dupWhere: any = { name: body.name, createdAt: { gte: new Date(Date.now() - 60_000) } };
+    if (body.birthDate) dupWhere.birthDate = new Date(body.birthDate);
+    else if (body.phone) dupWhere.phone = body.phone;
+    const existing = await db.student.findFirst({ where: dupWhere });
+    if (existing) {
+      return NextResponse.json(
+        { error: 'تم تسجيل طالب بنفس البيانات للتو — يُرجى التحقق قبل الإعادة' },
+        { status: 409 }
+      );
+    }
+
     const student = await db.student.create({
       data: {
         studentNumber,
