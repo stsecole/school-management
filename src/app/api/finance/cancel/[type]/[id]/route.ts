@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireDirector } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export async function POST(
   { params }: { params: Promise<{ type: string; id: string }> }
 ) {
   try {
-    await requireDirector();
+    const user = await requireDirector();
     const { type, id } = await params;
     const body = await request.json();
     const action = body.action || 'cancel';
@@ -44,6 +45,17 @@ export async function POST(
           cancelReason: body.reason || null,
         },
       });
+      // تسجيل الشطب في سجل التغييرات
+      await logActivity({
+        userId: user.id,
+        userName: user.name,
+        action: 'update',
+        module: 'finance',
+        description: `شطب وصل (${type}) - معرف: ${id}${body.reason ? ` - السبب: ${body.reason}` : ''}`,
+        targetType: `${type}_payment`,
+        targetId: id,
+        details: { reason: body.reason || null },
+      });
       return NextResponse.json({ ok: true, message: 'تم شطب الوصل' });
     } else {
       await model.update({
@@ -53,6 +65,16 @@ export async function POST(
           cancelledAt: null,
           cancelReason: null,
         },
+      });
+      // تسجيل إرجاع الشطب في سجل التغييرات
+      await logActivity({
+        userId: user.id,
+        userName: user.name,
+        action: 'update',
+        module: 'finance',
+        description: `إرجاع شطب وصل (${type}) - معرف: ${id}`,
+        targetType: `${type}_payment`,
+        targetId: id,
       });
       return NextResponse.json({ ok: true, message: 'تم إرجاع الشطب' });
     }

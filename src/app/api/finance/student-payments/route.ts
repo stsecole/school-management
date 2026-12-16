@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 import { getBranchFilter, getBranchIdForNewRecord } from '@/lib/branch-filter';
 
 // GET /api/finance/student-payments
@@ -126,6 +127,18 @@ export async function POST(request: NextRequest) {
       }
 
       return newPayment;
+    });
+
+    // تسجيل العملية في سجل التغييرات
+    await logActivity({
+      userId: user.id,
+      userName: user.name,
+      action: 'create',
+      module: 'finance',
+      description: `تسجيل وصل قسط للطالب ${payment.student?.name || ''} - ${payment.amount} دج (رقم الوصل: ${payment.receiptNumber})`,
+      targetType: 'student_payment',
+      targetId: payment.id,
+      details: { receiptNumber: payment.receiptNumber, amount: payment.amount, studentId: payment.studentId, paymentType: payment.paymentType, paymentLabel: payment.paymentLabel },
     });
 
     return NextResponse.json({ payment }, { status: 201 });

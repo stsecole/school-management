@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { requireAuth } from '@/lib/auth';
+import { requireDirector } from '@/lib/auth';
 
 /**
  * GET /api/activity-log?limit=100&offset=0&action=xxx&module=xxx&userId=xxx&search=xxx
@@ -8,7 +8,7 @@ import { requireAuth } from '@/lib/auth';
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireAuth();
+    await requireDirector();
     const { searchParams } = new URL(request.url);
     const limit = Math.min(parseInt(searchParams.get('limit') || '200'), 500);
     const offset = parseInt(searchParams.get('offset') || '0');
@@ -41,7 +41,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ logs, total, limit, offset });
   } catch (error: any) {
     if (error.message === 'UNAUTHORIZED') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
+    }
+    if (error.message === 'FORBIDDEN') {
+      return NextResponse.json({ error: 'صلاحيات المدير العام مطلوبة لعرض سجل التغييرات' }, { status: 403 });
     }
     console.error('GET /api/activity-log error:', error);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
@@ -53,7 +56,7 @@ export async function GET(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    await requireAuth();
+    await requireDirector();
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     const olderThan = searchParams.get('olderThan');
@@ -76,7 +79,10 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'id or olderThan required' }, { status: 400 });
   } catch (error: any) {
     if (error.message === 'UNAUTHORIZED') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
+    }
+    if (error.message === 'FORBIDDEN') {
+      return NextResponse.json({ error: 'صلاحيات المدير العام مطلوبة' }, { status: 403 });
     }
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
