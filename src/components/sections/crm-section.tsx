@@ -274,6 +274,9 @@ const emptyLead = {
   desiredCourse: '',
   desiredBranch: '',
   assignedTo: '',
+  formDeptId: '',
+  formSpecId: '',
+  confirmNow: false,
   status: 'new',
   interestLevel: 'medium',
   nextFollowUpDate: '',
@@ -293,11 +296,19 @@ export function CrmSection() {
   const [tab, setTab] = useState<'dashboard' | 'leads'>('dashboard');
   const [leads, setLeads] = useState<Lead[]>([]);
   const [staff, setStaff] = useState<Staff[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterSource, setFilterSource] = useState('all');
   const [filterAssigned, setFilterAssigned] = useState('all');
+  const [filterDept, setFilterDept] = useState('all');
+  const [filterSpec, setFilterSpec] = useState('all');
+  const [filterInterest, setFilterInterest] = useState('all');
+  const [filterGender, setFilterGender] = useState('all');
+  const [filterConverted, setFilterConverted] = useState('all');
+  const [filterStartDate, setFilterStartDate] = useState('');
+  const [filterEndDate, setFilterEndDate] = useState('');
 
   // نافذة التفاصيل
   const [detailOpen, setDetailOpen] = useState(false);
@@ -333,6 +344,21 @@ export function CrmSection() {
       if (filterStatus !== 'all') params.set('status', filterStatus);
       if (filterSource !== 'all') params.set('source', filterSource);
       if (filterAssigned !== 'all') params.set('assignedTo', filterAssigned);
+      if (filterDept !== 'all') {
+        const d = departments.find((x: any) => x.id === filterDept);
+        if (d) params.set('desiredBranch', d.name);
+      }
+      if (filterSpec !== 'all') {
+        for (const d of departments) {
+          const sp = (d.specializations || []).find((x: any) => x.id === filterSpec);
+          if (sp) { params.set('desiredCourse', sp.name); break; }
+        }
+      }
+      if (filterInterest !== 'all') params.set('interestLevel', filterInterest);
+      if (filterGender !== 'all') params.set('gender', filterGender);
+      if (filterConverted !== 'all') params.set('converted', filterConverted);
+      if (filterStartDate) params.set('startDate', filterStartDate);
+      if (filterEndDate) params.set('endDate', filterEndDate);
       const res = await fetch(`/api/leads?${params.toString()}`);
       const data = await res.json();
       setLeads(data.leads || []);
@@ -341,10 +367,20 @@ export function CrmSection() {
     } finally {
       setLoading(false);
     }
-  }, [search, filterStatus, filterSource, filterAssigned, toast]);
+  }, [search, filterStatus, filterSource, filterAssigned, filterDept, filterSpec, filterInterest, filterGender, filterConverted, filterStartDate, filterEndDate, departments, toast]);
+
+  // تحميل الأقسام (مع التخصصات) مرة واحدة
+  useEffect(() => {
+    fetch('/api/departments')
+      .then((r) => r.json())
+      .then((d) => setDepartments(d.departments || []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
-    if (tab === 'leads') loadLeads();
+    if (tab !== 'leads') return;
+    const t = setTimeout(() => loadLeads(), 300); // debounce لتجنب طلب لكل حرف
+    return () => clearTimeout(t);
   }, [tab, loadLeads]);
 
   // فتح تفاصيل عميل
@@ -397,6 +433,9 @@ export function CrmSection() {
       desiredCourse: lead.desiredCourse || '',
       desiredBranch: lead.desiredBranch || '',
       assignedTo: lead.assignedTo || '',
+      formDeptId: departments.find((d: any) => d.name === (lead.desiredBranch || ''))?.id || '',
+      formSpecId: departments.flatMap((d: any) => d.specializations || []).find((s: any) => s.name === (lead.desiredCourse || ''))?.id || '',
+      confirmNow: false,
       status: lead.status,
       interestLevel: lead.interestLevel,
       nextFollowUpDate: toInputDate(lead.nextFollowUpDate),
@@ -411,6 +450,11 @@ export function CrmSection() {
       toast({ title: 'تنبيه', description: 'الاسم ورقم الهاتف مطلوبان', variant: 'destructive' });
       return;
     }
+    // تحذير من تكرار رقم الهاتف
+    const normalizedPhone = formData.phone.replace(/[\s-]/g, '');
+    const dup = leads.find((l) => l.phone.replace(/[\s-]/g, '') === normalizedPhone && (!editing || l.id !== editing.id));
+    if (dup && !confirm(`يوجد تسجيل بنفس رقم الهاتف باسم "${dup.fullName}". المتابعة رغم ذلك؟`)) return;
+
     setSaving(true);
     try {
       const url = editing ? `/api/leads/${editing.id}` : '/api/leads';
@@ -422,10 +466,35 @@ export function CrmSection() {
       });
       if (res.ok) {
         const data = await res.json();
-        toast({
-          title: 'تم',
-          description: editing ? 'تم تحديث بيانات العميل' : 'تمت إضافة العميل المحتمل',
-        });
+        // تأكيد التسجيل: إنشاء الطالب الرسمي مباشرة
+        if (formData.confirmNow) {
+          const leadId = editing ? editing.id : data.lead?.id;
+          if (leadId) {
+            const convRes = await fetch(`/api/leads/${leadId}/convert`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                departmentId: formData.formDeptId || undefined,
+                specializationId: formData.formSpecId || undefined,
+              }),
+            });
+            if (convRes.ok) {
+              const conv = await convRes.json();
+              toast({
+                title: 'تم التأكيد',
+                description: `تم إنشاء الطالب الرسمي${conv.student?.studentNumber ? ` (${conv.student.studentNumber})` : ''}`,
+              });
+            } else {
+              const convErr = await convRes.json().catch(() => ({}));
+              toast({ title: 'تنبيه', description: convErr.error || 'تم حفظ التسجيل لكن فشل تأكيده كطالب', variant: 'destructive' });
+            }
+          }
+        } else {
+          toast({
+            title: 'تم',
+            description: editing ? 'تم تحديث بيانات التسجيل' : 'تمت إضافة التسجيل الأولي',
+          });
+        }
         setFormOpen(false);
         if (editing && selectedLead?.id === editing.id) {
           setSelectedLead(data.lead);
@@ -545,13 +614,13 @@ export function CrmSection() {
       {/* رأس القسم */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold">إدارة العملاء المحتملين</h2>
+          <h2 className="text-2xl font-bold">التسجيلات الأولية</h2>
           <p className="text-muted-foreground text-sm">
-            تتبّع العملاء المحتملين، المتابعات، والتحويل إلى طلاب
+            إدارة التسجيلات الأولية، المتابعات، والتأكيد كطلاب رسميين
           </p>
         </div>
         <Button onClick={openAdd}>
-          <UserPlus className="w-4 h-4 ml-2" /> عميل جديد
+          <UserPlus className="w-4 h-4 ml-2" /> تسجيل أولي جديد
         </Button>
       </div>
 
@@ -561,7 +630,7 @@ export function CrmSection() {
             <TrendingUp className="w-4 h-4 ml-2" /> لوحة التحكم
           </TabsTrigger>
           <TabsTrigger value="leads">
-            <Users className="w-4 h-4 ml-2" /> قائمة العملاء
+            <Users className="w-4 h-4 ml-2" /> قائمة التسجيلات
           </TabsTrigger>
         </TabsList>
 
@@ -612,6 +681,63 @@ export function CrmSection() {
                     ))}
                   </SelectContent>
                 </Select>
+                <Select value={filterDept} onValueChange={(v) => { setFilterDept(v); setFilterSpec('all'); }}>
+                  <SelectTrigger><SelectValue placeholder="كل الأقسام" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">كل الأقسام</SelectItem>
+                    {departments.map((d: any) => (
+                      <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={filterSpec} onValueChange={setFilterSpec} disabled={filterDept === 'all'}>
+                  <SelectTrigger><SelectValue placeholder="كل التخصصات" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">كل التخصصات</SelectItem>
+                    {(departments.find((d: any) => d.id === filterDept)?.specializations || []).map((s: any) => (
+                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={filterInterest} onValueChange={setFilterInterest}>
+                  <SelectTrigger><SelectValue placeholder="الاهتمام" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">كل المستويات</SelectItem>
+                    {INTEREST_LEVELS.map((l) => (
+                      <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={filterGender} onValueChange={setFilterGender}>
+                  <SelectTrigger><SelectValue placeholder="الجنس" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">الجنسان</SelectItem>
+                    <SelectItem value="ذكر">ذكور</SelectItem>
+                    <SelectItem value="أنثى">إناث</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={filterConverted} onValueChange={setFilterConverted}>
+                  <SelectTrigger><SelectValue placeholder="التحويل" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">الكل</SelectItem>
+                    <SelectItem value="false">غير مؤكَّدة</SelectItem>
+                    <SelectItem value="true">مؤكَّدة (طلاب)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input type="date" value={filterStartDate} onChange={(e) => setFilterStartDate(e.target.value)} className="w-full" dir="ltr" />
+                <Input type="date" value={filterEndDate} onChange={(e) => setFilterEndDate(e.target.value)} className="w-full" dir="ltr" />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setFilterStatus('all'); setFilterSource('all'); setFilterAssigned('all');
+                    setFilterDept('all'); setFilterSpec('all'); setFilterInterest('all');
+                    setFilterGender('all'); setFilterConverted('all');
+                    setFilterStartDate(''); setFilterEndDate('');
+                  }}
+                >
+                  <XCircle className="w-4 h-4 ml-1" /> محو الفلاتر
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -1038,31 +1164,39 @@ export function CrmSection() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>التخصص المطلوب</Label>
-                <Input
-                  value={formData.desiredCourse}
-                  onChange={(e) => setFormData({ ...formData, desiredCourse: e.target.value })}
-                  placeholder="مثال: تقني سامي، لغات..."
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>الفرع</Label>
-                <Input
-                  value={formData.desiredBranch}
-                  onChange={(e) => setFormData({ ...formData, desiredBranch: e.target.value })}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>المسؤول</Label>
+                <Label>القسم</Label>
                 <Select
-                  value={formData.assignedTo || 'none'}
-                  onValueChange={(v) => setFormData({ ...formData, assignedTo: v === 'none' ? '' : v })}
+                  value={formData.formDeptId || 'none'}
+                  onValueChange={(v) => {
+                    const dept = departments.find((d: any) => d.id === v);
+                    setFormData({ ...formData, formDeptId: v === 'none' ? '' : v, formSpecId: '', desiredBranch: dept ? dept.name : '', desiredCourse: '' });
+                  }}
                 >
-                  <SelectTrigger><SelectValue placeholder="اختر المسؤول" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="اختر القسم" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">بدون مسؤول</SelectItem>
-                    {staff.map((s) => (
-                      <SelectItem key={s.id} value={s.name}>{s.label}</SelectItem>
+                    <SelectItem value="none">بدون قسم</SelectItem>
+                    {departments.map((d: any) => (
+                      <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>التخصص المطلوب</Label>
+                <Select
+                  value={formData.formSpecId || 'none'}
+                  onValueChange={(v) => {
+                    const dept = departments.find((d: any) => d.id === formData.formDeptId);
+                    const spec = (dept?.specializations || []).find((s: any) => s.id === v);
+                    setFormData({ ...formData, formSpecId: v === 'none' ? '' : v, desiredCourse: spec ? spec.name : '' });
+                  }}
+                  disabled={!formData.formDeptId}
+                >
+                  <SelectTrigger><SelectValue placeholder={formData.formDeptId ? 'اختر التخصص' : 'اختر القسماً أولاً'} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">بدون تخصص</SelectItem>
+                    {(departments.find((d: any) => d.id === formData.formDeptId)?.specializations || []).map((s: any) => (
+                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -1112,12 +1246,26 @@ export function CrmSection() {
                   rows={3}
                 />
               </div>
+              {!editing?.convertedToStudentId && (
+                <label className="md:col-span-2 flex items-start gap-3 p-3 rounded-lg border border-emerald-300 bg-emerald-50 cursor-pointer hover:bg-emerald-100 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={formData.confirmNow || false}
+                    onChange={(e) => setFormData({ ...formData, confirmNow: e.target.checked })}
+                    className="mt-0.5 w-4 h-4 accent-emerald-600"
+                  />
+                  <span className="text-sm">
+                    <span className="font-semibold text-emerald-800">تأكيد التسجيل</span>
+                    <span className="text-emerald-700"> — عند الحفظ يُنشأ الطالب مباشرة في قائمة الطلاب الرسميين مع نسخ بياناته</span>
+                  </span>
+                </label>
+              )}
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setFormOpen(false)}>إلغاء</Button>
             <Button onClick={handleSave} disabled={saving}>
-              {saving ? 'جاري الحفظ...' : editing ? 'حفظ التعديلات' : 'إضافة العميل'}
+              {saving ? 'جاري الحفظ...' : editing ? 'حفظ التعديلات' : formData.confirmNow ? 'إضافة وتأكيد التسجيل' : 'إضافة التسجيل'}
             </Button>
           </DialogFooter>
         </DialogContent>

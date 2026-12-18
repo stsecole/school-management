@@ -18,7 +18,6 @@ export const SECTIONS: SectionDef[] = [
   // أساسية
   { id: 'dashboard', label: 'لوحة التحكم', icon: 'LayoutDashboard', category: 'core' },
   { id: 'interactive-dashboard', label: 'لوحات تفاعلية', icon: 'BarChart3', category: 'core' },
-  { id: 'operations', label: 'مركز العمليات', icon: 'Zap', category: 'core' },
   // أكاديمية
   { id: 'students', label: 'الطلاب', icon: 'Users', category: 'academic' },
   { id: 'teachers', label: 'الأساتذة', icon: 'GraduationCap', category: 'academic' },
@@ -33,9 +32,8 @@ export const SECTIONS: SectionDef[] = [
   { id: 'finance', label: 'القسم المالي', icon: 'Wallet', category: 'finance' },
   { id: 'reports', label: 'التقارير', icon: 'BarChart3', category: 'finance' },
   // تواصل
-  { id: 'crm', label: 'العملاء المحتملون', icon: 'UserPlus', category: 'communication' },
+  { id: 'crm', label: 'التسجيلات الأولية', icon: 'UserPlus', category: 'communication' },
   { id: 'whatsapp', label: 'الرسائل والتنبيهات', icon: 'MessageCircle', category: 'communication' },
-  { id: 'messages', label: 'الرسائل الداخلية', icon: 'Mail', category: 'communication' },
   { id: 'notifications', label: 'الإشعارات', icon: 'Bell', category: 'communication' },
   { id: 'calendar', label: 'التقويم الزمني', icon: 'Calendar', category: 'communication' },
   { id: 'ai-assistant', label: 'المساعد الذكي', icon: 'Sparkles', category: 'communication' },
@@ -44,8 +42,6 @@ export const SECTIONS: SectionDef[] = [
   { id: 'import', label: 'استيراد البيانات', icon: 'FileSpreadsheet', category: 'admin' },
   { id: 'student-cards', label: 'بطاقات الهوية', icon: 'IdCard', category: 'admin' },
   { id: 'archive', label: 'الأرشيف', icon: 'Archive', category: 'admin' },
-  { id: 'branches', label: 'الفروع', icon: 'Building2', category: 'admin' },
-  { id: 'institution-settings', label: 'إعدادات المؤسسة', icon: 'Building2', category: 'admin' },
   { id: 'users', label: 'إدارة الحسابات', icon: 'UserCog', category: 'admin' },
   { id: 'permissions', label: 'الصلاحيات', icon: 'Shield', category: 'admin' },
   { id: 'activity-log', label: 'سجل التغييرات', icon: 'History', category: 'admin' },
@@ -72,7 +68,7 @@ export const DEFAULT_ROLES = [
     description: 'إدارة التسجيلات والعملاء المحتملين',
     isSystem: true,
     permissions: SECTIONS.filter(s =>
-      ['dashboard', 'students', 'registrations', 'crm', 'whatsapp', 'messages', 'notifications', 'calendar', 'attendance', 'tasks'].includes(s.id)
+      ['dashboard', 'students', 'registrations', 'crm', 'whatsapp', 'notifications', 'calendar', 'attendance', 'tasks'].includes(s.id)
     ).map(s => ({
       section: s.id,
       canView: true,
@@ -86,7 +82,7 @@ export const DEFAULT_ROLES = [
     description: 'إدارة القسم المالي فقط',
     isSystem: true,
     permissions: SECTIONS.filter(s =>
-      ['dashboard', 'finance', 'reports', 'students', 'messages', 'notifications', 'calendar'].includes(s.id)
+      ['dashboard', 'finance', 'reports', 'students', 'notifications', 'calendar'].includes(s.id)
     ).map(s => ({
       section: s.id,
       canView: true,
@@ -100,7 +96,7 @@ export const DEFAULT_ROLES = [
     description: 'عرض الطلاب والحضور والمهام الخاصة به',
     isSystem: true,
     permissions: SECTIONS.filter(s =>
-      ['dashboard', 'students', 'attendance', 'tasks', 'exams', 'messages', 'notifications', 'calendar'].includes(s.id)
+      ['dashboard', 'students', 'attendance', 'tasks', 'exams', 'notifications', 'calendar'].includes(s.id)
     ).map(s => ({
       section: s.id,
       canView: true,
@@ -114,7 +110,7 @@ export const DEFAULT_ROLES = [
     description: 'صلاحيات محدودة',
     isSystem: true,
     permissions: SECTIONS.filter(s =>
-      ['dashboard', 'messages', 'notifications', 'calendar'].includes(s.id)
+      ['dashboard', 'notifications', 'calendar'].includes(s.id)
     ).map(s => ({
       section: s.id,
       canView: true,

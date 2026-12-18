@@ -11,6 +11,13 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status');
     const source = searchParams.get('source');
     const assignedTo = searchParams.get('assignedTo');
+    const desiredCourse = searchParams.get('desiredCourse');
+    const desiredBranch = searchParams.get('desiredBranch');
+    const interestLevel = searchParams.get('interestLevel');
+    const gender = searchParams.get('gender');
+    const converted = searchParams.get('converted');
+    const startDate = searchParams.get('startDate');
+    const endDate = searchParams.get('endDate');
 
     const where: any = {};
     if (search) {
@@ -26,6 +33,21 @@ export async function GET(request: NextRequest) {
     if (status && status !== 'all') where.status = status;
     if (source && source !== 'all') where.source = source;
     if (assignedTo && assignedTo !== 'all') where.assignedTo = assignedTo;
+    if (desiredCourse) where.desiredCourse = desiredCourse;
+    if (desiredBranch) where.desiredBranch = desiredBranch;
+    if (interestLevel && interestLevel !== 'all') where.interestLevel = interestLevel;
+    if (gender && gender !== 'all') where.gender = gender;
+    if (converted === 'true') where.convertedToStudentId = { not: null };
+    if (converted === 'false') where.convertedToStudentId = null;
+    if (startDate || endDate) {
+      where.firstContactDate = {};
+      if (startDate) where.firstContactDate.gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setDate(end.getDate() + 1);
+        where.firstContactDate.lt = end;
+      }
+    }
 
     const leads = await db.lead.findMany({
       where,

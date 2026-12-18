@@ -90,7 +90,7 @@ const sections: { id: Section; label: string; icon: any; roles: ('director' | 'e
   { id: 'finance', label: 'القسم المالي', icon: Wallet, roles: ['director', 'employee'] },
   { id: 'reports', label: 'التقارير', icon: BarChart3, roles: ['director', 'employee'] },
   { id: 'exams', label: 'التقييمات', icon: ClipboardList, roles: ['director', 'employee'] },
-  { id: 'crm', label: 'العملاء المحتملون', icon: UserPlus, roles: ['director', 'employee'] },
+  { id: 'crm', label: 'التسجيلات الأولية', icon: UserPlus, roles: ['director', 'employee'] },
   { id: 'whatsapp', label: 'الرسائل والتنبيهات', icon: MessageCircle, roles: ['director', 'employee'] },
   { id: 'import', label: 'استيراد البيانات', icon: FileSpreadsheet, roles: ['director', 'employee'] },
   { id: 'calendar', label: 'التقويم الزمني', icon: Calendar, roles: ['director', 'employee'] },
