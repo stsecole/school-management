@@ -24,7 +24,6 @@ import { getUserPermissions, getAllowedSections, canAccess } from '@/lib/permiss
 const StudentsSection = lazy(() => import('@/components/sections/students-section').then(m => ({ default: m.StudentsSection })));
 const TeachersSection = lazy(() => import('@/components/sections/teachers-section').then(m => ({ default: m.TeachersSection })));
 const DepartmentsSection = lazy(() => import('@/components/sections/departments-section').then(m => ({ default: m.DepartmentsSection })));
-const RegistrationsSection = lazy(() => import('@/components/sections/registrations-section').then(m => ({ default: m.RegistrationsSection })));
 const AttendanceSection = lazy(() => import('@/components/sections/attendance-section').then(m => ({ default: m.AttendanceSection })));
 const TasksSection = lazy(() => import('@/components/sections/tasks-section').then(m => ({ default: m.TasksSection })));
 const FinanceSection = lazy(() => import('@/components/sections/finance-section').then(m => ({ default: m.FinanceSection })));
@@ -73,7 +72,7 @@ interface SessionUser {
   canManageTimetable?: boolean;
 }
 
-type Section = 'dashboard' | 'interactive-dashboard' | 'operations' | 'students' | 'teachers' | 'departments' | 'registrations' | 'attendance' | 'tasks' | 'finance' | 'users' | 'timetable' | 'timesheet' | 'reports' | 'backup' | 'exams' | 'crm' | 'ai-assistant' | 'ai-settings' | 'whatsapp' | 'import' | 'notifications' | 'calendar' | 'student-cards' | 'permissions' | 'archive' | 'activity-log' | 'branches' | 'institution-settings' | 'job-applications' | 'goals' | 'certificates';
+type Section = 'dashboard' | 'interactive-dashboard' | 'operations' | 'students' | 'teachers' | 'departments' | 'attendance' | 'tasks' | 'finance' | 'users' | 'timetable' | 'timesheet' | 'reports' | 'backup' | 'exams' | 'crm' | 'ai-assistant' | 'ai-settings' | 'whatsapp' | 'import' | 'notifications' | 'calendar' | 'student-cards' | 'permissions' | 'archive' | 'activity-log' | 'branches' | 'institution-settings' | 'job-applications' | 'goals' | 'certificates';
 
 const sections: { id: Section; label: string; icon: any; roles: ('director' | 'employee')[] }[] = [
   { id: 'dashboard', label: 'لوحة التحكم', icon: LayoutDashboard, roles: ['director', 'employee'] },
@@ -82,7 +81,6 @@ const sections: { id: Section; label: string; icon: any; roles: ('director' | 'e
   { id: 'students', label: 'الطلاب', icon: Users, roles: ['director', 'employee'] },
   { id: 'teachers', label: 'الأساتذة', icon: GraduationCap, roles: ['director', 'employee'] },
   { id: 'departments', label: 'الأقسام', icon: BookOpen, roles: ['director', 'employee'] },
-  { id: 'registrations', label: 'التسجيلات', icon: ClipboardList, roles: ['director', 'employee'] },
   { id: 'attendance', label: 'الحضور', icon: CalendarCheck, roles: ['director', 'employee'] },
   { id: 'tasks', label: 'متابعة المهام', icon: ListTodo, roles: ['director', 'employee'] },
   { id: 'timetable', label: 'الجدول الأسبوعي', icon: Calendar, roles: ['director', 'employee'] },
@@ -450,9 +448,6 @@ export default function Home() {
           )}
           {activeSection === 'departments' && (
             <Suspense fallback={<SectionLoader />}><DepartmentsSection isDirector={user.role === 'director'} /></Suspense>
-          )}
-          {activeSection === 'registrations' && (
-            <Suspense fallback={<SectionLoader />}><RegistrationsSection /></Suspense>
           )}
           {activeSection === 'attendance' && (
             <Suspense fallback={<SectionLoader />}><AttendanceSection isDirector={user.role === 'director'} /></Suspense>

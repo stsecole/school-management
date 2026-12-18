@@ -22,7 +22,6 @@ export const SECTIONS: SectionDef[] = [
   { id: 'students', label: 'الطلاب', icon: 'Users', category: 'academic' },
   { id: 'teachers', label: 'الأساتذة', icon: 'GraduationCap', category: 'academic' },
   { id: 'departments', label: 'الأقسام', icon: 'BookOpen', category: 'academic' },
-  { id: 'registrations', label: 'التسجيلات', icon: 'ClipboardList', category: 'academic' },
   { id: 'attendance', label: 'الحضور', icon: 'CalendarCheck', category: 'academic' },
   { id: 'exams', label: 'التقييمات', icon: 'ClipboardList', category: 'academic' },
   { id: 'report-cards', label: 'بطاقات النتائج', icon: 'Award', category: 'academic' },
@@ -68,12 +67,12 @@ export const DEFAULT_ROLES = [
     description: 'إدارة التسجيلات والعملاء المحتملين',
     isSystem: true,
     permissions: SECTIONS.filter(s =>
-      ['dashboard', 'students', 'registrations', 'crm', 'whatsapp', 'notifications', 'calendar', 'attendance', 'tasks'].includes(s.id)
+      ['dashboard', 'students', 'crm', 'whatsapp', 'notifications', 'calendar', 'attendance', 'tasks'].includes(s.id)
     ).map(s => ({
       section: s.id,
       canView: true,
       canCreate: true,
-      canEdit: ['students', 'registrations', 'crm'].includes(s.id),
+      canEdit: ['students', 'crm'].includes(s.id),
       canDelete: false,
     })),
   },
