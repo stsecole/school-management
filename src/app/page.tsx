@@ -64,6 +64,46 @@ function SectionLoader() {
   );
 }
 
+// ===== الساعة والتقويم في القائمة الجانبية =====
+// المؤقّت الحي — يبدأ بعد التثبيت في المتصفح لتفادي اختلاف الترميز بين الخادم والعميل
+function useNow(intervalMs = 1000) {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const update = () => setNow(new Date());
+    update();
+    const t = setInterval(update, intervalMs);
+    return () => clearInterval(t);
+  }, [intervalMs]);
+  return now;
+}
+
+// ساعة وتقويم كاملان (للقائمة الجانبية المكتبية وقائمة الجوال)
+function SidebarClock() {
+  const now = useNow(1000);
+  return (
+    <div className="mx-3 mt-3 mb-1 rounded-xl bg-primary-foreground/10 border border-primary-foreground/15 px-3 py-2.5 text-center text-primary-foreground">
+      <div className="flex items-center justify-center gap-2 text-xl font-bold tabular-nums tracking-wider" dir="ltr">
+        <Clock className="w-4 h-4 opacity-70" />
+        {now ? now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--:--:--'}
+      </div>
+      <div className="mt-1 flex items-center justify-center gap-1.5 text-xs opacity-85">
+        <Calendar className="w-3.5 h-3.5 opacity-70" />
+        <span>{now ? now.toLocaleDateString('ar-DZ', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '—'}</span>
+      </div>
+    </div>
+  );
+}
+
+// ساعة مختصرة (لشريط الجوال العلوي — ظاهرة طول الوقت)
+function CompactClock() {
+  const now = useNow(1000);
+  return (
+    <span className="text-sm font-semibold tabular-nums opacity-90 px-2" dir="ltr">
+      {now ? now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}
+    </span>
+  );
+}
+
 interface SessionUser {
   id: string;
   username: string;
@@ -220,6 +260,9 @@ export default function Home() {
           </div>
         </div>
 
+        {/* الساعة والتقويم — دائمة الظهور */}
+        <SidebarClock />
+
         {/* شريط البحث السريع في عناصر الواجهة */}
         <div className="px-3 pt-3 pb-2 border-b border-primary-foreground/10">
           <div className="relative">
@@ -315,6 +358,7 @@ export default function Home() {
           </div>
           <span className="font-bold truncate">{institution.name}</span>
         </div>
+        <CompactClock />
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
@@ -337,6 +381,8 @@ export default function Home() {
                 </div>
               </div>
             </div>
+            {/* الساعة والتقويم — نسخة الجوال */}
+            <SidebarClock />
             {/* شريط البحث السريع - نسخة الجوال */}
             <div className="px-3 pt-3 pb-2 border-b border-primary-foreground/10">
               <div className="relative">
