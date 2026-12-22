@@ -1,14 +1,23 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
 import { getBranchFilter } from '@/lib/branch-filter';
 
 // GET /api/leads/stats - إحصائيات لوحة تحكم CRM
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    await requireAuth();
+    const user = await requireAuth();
     // عزل الفروع: إحصائيات لوحة التحكم حسب الفرع النشط
-    const branchFilter = await getBranchFilter();
+    // فلتر الفرع من الواجهة (?branchId=): للمدير فقط ويتجاوز منظور الكوكي في هذه اللوحة
+    const { searchParams } = new URL(request.url);
+    const paramBranchId = searchParams.get('branchId');
+    const sessionBranchFilter = await getBranchFilter();
+    const branchFilter =
+      user.role === 'director' && paramBranchId
+        ? paramBranchId === 'all'
+          ? {}
+          : { branchId: paramBranchId }
+        : sessionBranchFilter;
 
     const totalLeads = await db.lead.count({ where: branchFilter });
 

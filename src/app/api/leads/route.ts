@@ -6,7 +6,7 @@ import { getBranchFilter, getBranchIdForNewRecord } from '@/lib/branch-filter';
 // GET /api/leads - قائمة العملاء المحتملين مع الفلاتر
 export async function GET(request: NextRequest) {
   try {
-    await requireAuth();
+    const user = await requireAuth();
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') || '';
     const status = searchParams.get('status');
@@ -19,9 +19,17 @@ export async function GET(request: NextRequest) {
     const converted = searchParams.get('converted');
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
+    const paramBranchId = searchParams.get('branchId');
 
     // عزل الفروع: الموظف يرى تسجيلات فرعه فقط، والمدير يرى الفرع المختار أو الجميع
-    const branchFilter = await getBranchFilter();
+    // فلتر الفرع من الواجهة (?branchId=): للمدير فقط ويتجاوز منظور الكوكي في هذه القائمة
+    const sessionBranchFilter = await getBranchFilter();
+    const branchFilter =
+      user.role === 'director' && paramBranchId
+        ? paramBranchId === 'all'
+          ? {}
+          : { branchId: paramBranchId }
+        : sessionBranchFilter;
     const where: any = { ...branchFilter };
     if (search) {
       where.OR = [

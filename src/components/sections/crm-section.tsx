@@ -312,6 +312,9 @@ export function CrmSection() {
   const [filterConverted, setFilterConverted] = useState('all');
   const [filterStartDate, setFilterStartDate] = useState('');
   const [filterEndDate, setFilterEndDate] = useState('');
+  const [filterBranch, setFilterBranch] = useState('all');
+  const [branchList, setBranchList] = useState<Array<{ id: string; name: string }>>([]);
+  const [userRole, setUserRole] = useState<string>('employee');
 
   // نافذة التفاصيل
   const [detailOpen, setDetailOpen] = useState(false);
@@ -347,6 +350,7 @@ export function CrmSection() {
       if (filterStatus !== 'all') params.set('status', filterStatus);
       if (filterSource !== 'all') params.set('source', filterSource);
       if (filterAssigned !== 'all') params.set('assignedTo', filterAssigned);
+      if (filterBranch !== 'all') params.set('branchId', filterBranch);
       if (filterDept !== 'all') {
         const d = departments.find((x: any) => x.id === filterDept);
         if (d) params.set('desiredBranch', d.name);
@@ -370,7 +374,7 @@ export function CrmSection() {
     } finally {
       setLoading(false);
     }
-  }, [search, filterStatus, filterSource, filterAssigned, filterDept, filterSpec, filterInterest, filterGender, filterConverted, filterStartDate, filterEndDate, departments, toast]);
+  }, [search, filterBranch, filterStatus, filterSource, filterAssigned, filterDept, filterSpec, filterInterest, filterGender, filterConverted, filterStartDate, filterEndDate, departments, toast]);
 
   // تحميل الأقسام (مع التخصصات) مرة واحدة + الفرع النشط لعرضه في الواجهة
   useEffect(() => {
@@ -385,6 +389,8 @@ export function CrmSection() {
       fetch('/api/branches').then((r) => r.json()).catch(() => ({ branches: [] })),
     ]).then(([me, a, b]) => {
       const branches = b.branches || [];
+      setUserRole(me?.user?.role || 'employee');
+      setBranchList(branches.filter((x: any) => x.isActive).map((x: any) => ({ id: x.id, name: x.name })));
       const userBranch = me?.user?.branchId || null;
       const ab = a.activeBranch || 'all';
       let name: string | null = null;
@@ -656,7 +662,7 @@ export function CrmSection() {
 
         {/* ===== لوحة التحكم ===== */}
         <TabsContent value="dashboard">
-          <DashboardView onLeadClick={openDetail} />
+          <DashboardView onLeadClick={openDetail} filterBranch={filterBranch} />
         </TabsContent>
 
         {/* ===== قائمة العملاء ===== */}
@@ -674,6 +680,17 @@ export function CrmSection() {
                 </div>
               )}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                {userRole === 'director' && (
+                  <Select value={filterBranch} onValueChange={setFilterBranch}>
+                    <SelectTrigger><SelectValue placeholder="كل الفروع" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">كل الفروع</SelectItem>
+                      {branchList.map((b) => (
+                        <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 <div className="relative">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -1336,17 +1353,19 @@ function InfoRow({
 }
 
 // ===== مكوّن لوحة التحكم =====
-function DashboardView({ onLeadClick }: { onLeadClick: (lead: any) => void }) {
+function DashboardView({ onLeadClick, filterBranch }: { onLeadClick: (lead: any) => void; filterBranch?: string }) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/leads/stats')
+    setLoading(true);
+    const qs = filterBranch && filterBranch !== 'all' ? `?branchId=${filterBranch}` : '';
+    fetch(`/api/leads/stats${qs}`)
       .then((r) => r.json())
       .then((data) => setStats(data))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [filterBranch]);
 
   if (loading) {
     return (
