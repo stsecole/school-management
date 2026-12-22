@@ -60,6 +60,7 @@ import {
   CalendarClock,
   Bell,
   User,
+  Building2,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -90,6 +91,7 @@ interface Lead {
   lastModifiedBy: string | null;
   createdAt: string;
   updatedAt: string;
+  branch?: { id: string; name: string } | null;
   _count?: { followUps: number };
 }
 
@@ -297,6 +299,7 @@ export function CrmSection() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [staff, setStaff] = useState<Staff[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
+  const [activeBranchName, setActiveBranchName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -369,12 +372,29 @@ export function CrmSection() {
     }
   }, [search, filterStatus, filterSource, filterAssigned, filterDept, filterSpec, filterInterest, filterGender, filterConverted, filterStartDate, filterEndDate, departments, toast]);
 
-  // تحميل الأقسام (مع التخصصات) مرة واحدة
+  // تحميل الأقسام (مع التخصصات) مرة واحدة + الفرع النشط لعرضه في الواجهة
   useEffect(() => {
     fetch('/api/departments')
       .then((r) => r.json())
       .then((d) => setDepartments(d.departments || []))
       .catch(() => {});
+    // الفرع الذي ستُسجَّل تحته التسجيلات الجديدة: موظف → فرعه، مدير → الفرع المختار
+    Promise.all([
+      fetch('/api/auth/me').then((r) => r.json()).catch(() => ({})),
+      fetch('/api/active-branch').then((r) => r.json()).catch(() => ({ activeBranch: 'all' })),
+      fetch('/api/branches').then((r) => r.json()).catch(() => ({ branches: [] })),
+    ]).then(([me, a, b]) => {
+      const branches = b.branches || [];
+      const userBranch = me?.user?.branchId || null;
+      const ab = a.activeBranch || 'all';
+      let name: string | null = null;
+      if (userBranch) {
+        name = branches.find((x: any) => x.id === userBranch)?.name || null;
+      } else if (ab && ab !== 'all') {
+        name = branches.find((x: any) => x.id === ab)?.name || null;
+      }
+      setActiveBranchName(name);
+    });
   }, []);
 
   useEffect(() => {
@@ -644,6 +664,15 @@ export function CrmSection() {
           {/* الفلاتر */}
           <Card className="mb-4">
             <CardContent className="p-4">
+              {activeBranchName && (
+                <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+                  <Building2 className="w-4 h-4 flex-shrink-0" />
+                  <span>
+                    الفرع الحالي: <span className="font-medium text-foreground">{activeBranchName}</span>
+                    <span className="text-xs"> — التسجيلات الجديدة ستُسجَّل تحت هذا الفرع</span>
+                  </span>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div className="relative">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -787,6 +816,12 @@ export function CrmSection() {
                               </div>
                               <div>
                                 <div>{lead.fullName}</div>
+                                {lead.branch?.name && (
+                                  <div className="text-xs text-muted-foreground">
+                                    <Building2 className="w-3 h-3 inline ml-1" />
+                                    {lead.branch.name}
+                                  </div>
+                                )}
                                 {lead.assignedTo && (
                                   <div className="text-xs text-muted-foreground">
                                     <User className="w-3 h-3 inline ml-1" />
@@ -887,6 +922,7 @@ export function CrmSection() {
                     <InfoRow icon={Target} label="المصدر" value={selectedLead.source} />
                     <InfoRow icon={GraduationCap} label="التخصص المطلوب" value={selectedLead.desiredCourse || '-'} />
                     <InfoRow icon={GraduationCap} label="الفرع" value={selectedLead.desiredBranch || '-'} />
+                    <InfoRow icon={Building2} label="الفرع المسجَّل فيه" value={selectedLead.branch?.name || 'المكتب الرئيسي'} />
                     <InfoRow icon={User} label="المسؤول" value={selectedLead.assignedTo || '-'} />
                     <InfoRow icon={Calendar} label="أول تواصل" value={formatDate(selectedLead.firstContactDate)} />
                     <InfoRow icon={CalendarClock} label="آخر متابعة" value={formatDate(selectedLead.lastFollowUpDate)} />

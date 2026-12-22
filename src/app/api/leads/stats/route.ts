@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
+import { getBranchFilter } from '@/lib/branch-filter';
 
 // GET /api/leads/stats - إحصائيات لوحة تحكم CRM
 export async function GET() {
   try {
     await requireAuth();
+    // عزل الفروع: إحصائيات لوحة التحكم حسب الفرع النشط
+    const branchFilter = await getBranchFilter();
 
-    const totalLeads = await db.lead.count();
+    const totalLeads = await db.lead.count({ where: branchFilter });
 
     // العملاء الجدد اليوم
     const startOfToday = new Date();
@@ -17,13 +20,14 @@ export async function GET() {
 
     const newToday = await db.lead.count({
       where: {
+        ...branchFilter,
         createdAt: { gte: startOfToday, lte: endOfToday },
       },
     });
 
     // العملاء المتحوّلون (مسجّلون)
     const converted = await db.lead.count({
-      where: { convertedToStudentId: { not: null } },
+      where: { ...branchFilter, convertedToStudentId: { not: null } },
     });
 
     const conversionRate = totalLeads > 0
@@ -33,6 +37,7 @@ export async function GET() {
     // التوزيع حسب الحالة
     const byStatusRaw = await db.lead.groupBy({
       by: ['status'],
+      where: branchFilter,
       _count: true,
     });
     const byStatus: Record<string, number> = {};
@@ -43,6 +48,7 @@ export async function GET() {
     // التوزيع حسب المصدر
     const bySourceRaw = await db.lead.groupBy({
       by: ['source'],
+      where: branchFilter,
       _count: true,
     });
     const bySource: Record<string, number> = {};
@@ -53,6 +59,7 @@ export async function GET() {
     // العملاء الذين يحتاجون متابعة اليوم (nextFollowUpDate <= اليوم ولم يُحوّلوا)
     const needsFollowUpToday = await db.lead.count({
       where: {
+        ...branchFilter,
         nextFollowUpDate: { lte: endOfToday },
         convertedToStudentId: null,
         status: { notIn: ['registered', 'rejected'] },
@@ -62,6 +69,7 @@ export async function GET() {
     // قائمة العملاء الذين يحتاجون متابعة اليوم
     const followUpTodayList = await db.lead.findMany({
       where: {
+        ...branchFilter,
         nextFollowUpDate: { lte: endOfToday },
         convertedToStudentId: null,
         status: { notIn: ['registered', 'rejected'] },

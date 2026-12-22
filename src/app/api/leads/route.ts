@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
+import { getBranchFilter, getBranchIdForNewRecord } from '@/lib/branch-filter';
 
 // GET /api/leads - قائمة العملاء المحتملين مع الفلاتر
 export async function GET(request: NextRequest) {
@@ -19,7 +20,9 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
 
-    const where: any = {};
+    // عزل الفروع: الموظف يرى تسجيلات فرعه فقط، والمدير يرى الفرع المختار أو الجميع
+    const branchFilter = await getBranchFilter();
+    const where: any = { ...branchFilter };
     if (search) {
       where.OR = [
         { fullName: { contains: search } },
@@ -53,6 +56,7 @@ export async function GET(request: NextRequest) {
       where,
       include: {
         _count: { select: { followUps: true } },
+        branch: true,
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -101,6 +105,8 @@ export async function POST(request: NextRequest) {
         interestLevel: body.interestLevel || 'medium',
         notes: body.notes || null,
         lastModifiedBy: user.name,
+        // ربط التسجيل بالفرع: الموظف → فرعه، المدير → الفرع المختار (أو الرئيسي عند «كل الفروع»)
+        branchId: await getBranchIdForNewRecord(),
       },
       include: {
         _count: { select: { followUps: true } },

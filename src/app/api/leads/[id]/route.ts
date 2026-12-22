@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
+import { getBranchFilter } from '@/lib/branch-filter';
 
 // GET /api/leads/[id] - تفاصيل العميل المحتمل مع كل المتابعات
 export async function GET(
@@ -44,6 +45,11 @@ export async function PUT(
     const existing = await db.lead.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json({ error: 'العميل غير موجود' }, { status: 404 });
+    }
+    // عزل الفروع: لا تعديل لتسجيلات فرع آخر
+    const branchFilter = await getBranchFilter();
+    if (branchFilter.branchId !== undefined && (existing.branchId || null) !== branchFilter.branchId) {
+      return NextResponse.json({ error: 'هذا التسجيل ينتمي إلى فرع آخر' }, { status: 403 });
     }
 
     const lead = await db.lead.update({
@@ -109,6 +115,11 @@ export async function DELETE(
     const lead = await db.lead.findUnique({ where: { id } });
     if (!lead) {
       return NextResponse.json({ error: 'العميل غير موجود' }, { status: 404 });
+    }
+    // عزل الفروع: لا حذف لتسجيلات فرع آخر
+    const branchFilter = await getBranchFilter();
+    if (branchFilter.branchId !== undefined && (lead.branchId || null) !== branchFilter.branchId) {
+      return NextResponse.json({ error: 'هذا التسجيل ينتمي إلى فرع آخر' }, { status: 403 });
     }
     if (lead.convertedToStudentId) {
       return NextResponse.json(
